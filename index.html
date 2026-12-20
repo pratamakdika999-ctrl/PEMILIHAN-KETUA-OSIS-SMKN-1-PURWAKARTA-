@@ -31,7 +31,7 @@ main{position:relative;z-index:1;max-width:640px;margin:0 auto}
 .tb i{display:flex;gap:5px}.tb b{width:14px;height:14px;background:#fff;border:2px solid var(--k);display:block}
 .bd{padding:16px}
 label{display:block;font-weight:900;margin-bottom:8px}
-input[type=text],input[type=password],input[type=number],input:not([type]){width:100%;font:900 1.3rem var(--fb);text-align:center;padding:12px;border:4px solid var(--k);border-radius:12px;background:#fff;color:var(--k);outline:0;letter-spacing:2px}
+input[type=text],input[type=email],input[type=password],input[type=number],input:not([type]){width:100%;font:900 1.3rem var(--fb);text-align:center;padding:12px;border:4px solid var(--k);border-radius:12px;background:#fff;color:var(--k);outline:0;letter-spacing:2px}
 input:focus{box-shadow:0 0 0 4px var(--lm)}
 .btn{font:900 1rem var(--fb);cursor:pointer;width:100%;margin-top:14px;padding:13px 10px;background:var(--lm);color:var(--k);border:4px solid var(--k);border-radius:12px;box-shadow:4px 4px 0 var(--k)}
 .btn:active{transform:translate(4px,4px);box-shadow:0 0 0 var(--k)}
@@ -218,12 +218,13 @@ function nisScreen(msg){
   const bt=h("button",{class:"btn",onclick:()=>go()},"Lanjut");
   const go=async()=>{if(busy)return;const v=inp.value.replace(/[^0-9A-Za-z]/g,"").toUpperCase();
     if(v.length<4){beep(150,.2);return nisScreen("NIS tidak valid. Periksa lagi.")}
+    if(!SISWA[v]){beep(150,.2);if(++fails>=5){fails=0;lockUntil=Date.now()+30000;return home("Terlalu banyak percobaan. Tunggu 30 detik.",1)}return nisScreen("NIS "+v+" tidak terdaftar di daftar siswa. Periksa lagi atau hubungi panitia.")}
     if(!bypass&&v!==tokNis){beep(150,.2);if(++fails>=5){fails=0;lockUntil=Date.now()+30000;return home("Terlalu banyak percobaan. Tunggu 30 detik.",1)}return nisScreen("NIS tidak cocok dengan token ini.")}
     busy=true;bt.disabled=true;bt.textContent="Memeriksa...";
     let used;try{used=await sudahMemilih(v)}catch(e){busy=false;beep(150,.2);return nisScreen(fbErr(e))}
     busy=false;
     if(used){beep(150,.2);return home("NIS ini sudah menggunakan hak pilih.",1)}
-    nis=v;sel=0;beep(660);SISWA[v]?who(v):pick()};
+    nis=v;sel=0;beep(660);who(v)};
   inp.addEventListener("keydown",e=>{if(e.key==="Enter")go()});
   screen(header(bypass?"Dikonfirmasi petugas":"Token benar"),win("nis.exe",[h("label",{for:"nis"},"Sekarang masukkan NIS kamu"),inp,
     msg?h("div",{class:"msg"},msg):"",bt,h("button",{class:"btn wh",onclick:()=>home()},"Batal")]));
@@ -250,7 +251,7 @@ function confirmV(msg){
 /* Satu transaksi: buat dokumen pemilih/{NIS} + tambah 1 suara di rekap.
    Kalau NIS sudah ada di server (dari perangkat mana pun), transaksi gagal. */
 async function cast(btn){
-  if(busy)return;busy=true;btn.disabled=true;btn.textContent="Mengirim...";
+  if(busy)return;if(!SISWA[nis])return home("NIS tidak terdaftar.",1);busy=true;btn.disabled=true;btn.textContent="Mengirim...";
   try{
     await runTransaction(db,async tx=>{
       const st=await tx.get(R_STATUS);
